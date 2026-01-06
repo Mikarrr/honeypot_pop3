@@ -1,0 +1,52 @@
+version: "3.8"
+
+services:
+  # Main POP3 Honeypot service
+  honeypot:
+    build: ./honeypot
+    container_name: pop3_honeypot
+    ports:
+      - "110:110"       # POP3 port
+    volumes:
+      - ./data:/app/data
+    environment:
+      - TZ=Europe/Warsaw
+      - PYTHONUNBUFFERED=1
+    networks:
+      - honeynet
+    restart: unless-stopped
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  # Optional: Log viewer service for monitoring
+  logviewer:
+    image: python:3.11-slim
+    container_name: pop3_logviewer
+    command: >
+      sh -c "
+      apt-get update && apt-get install -y sqlite3 &&
+      while true; do
+        echo '=== Recent Events (last 10) ===' &&
+        sqlite3 /app/data/honeypot.db 'SELECT timestamp, src_ip, event_type, classification FROM logs ORDER BY timestamp DESC LIMIT 10;' &&
+        echo '' &&
+        echo '=== Attack Distribution ===' &&
+        sqlite3 /app/data/honeypot.db 'SELECT classification, COUNT(*) as count FROM logs GROUP BY classification ORDER BY count DESC;' &&
+        echo '' &&
+        sleep 30;
+      done
+      "
+    volumes:
+      - ./data:/app/data
+    networks:
+      - honeynet
+    depends_on:
+      - honeypot
+    profiles:
+      - monitoring
+
+networks:
+  honeynet:
+    driver: bridge

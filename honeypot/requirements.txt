@@ -1,0 +1,12 @@
+# POP3 Honeypot Requirements
+# Python 3.11+
+
+# No external dependencies required for basic functionality
+# All modules use Python standard library:
+# - asyncio (built-in)
+# - sqlite3 (built-in)
+# - json (built-in)
+# - re (built-in)
+# - base64 (built-in)
+# - datetime (built-in)
+# - threading (built-in)
